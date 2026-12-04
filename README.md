@@ -1,110 +1,62 @@
-# 🍛 London Takeaway Food Orders — SQL Sales & Product Analysis
+# London Takeaway Orders: SQL Sales & Product Analysis
 
-A 60-query SQL portfolio project analyzing 119K+ order-line records from a London takeaway business — covering revenue, product demand, pricing, peak trading periods, and Pareto concentration.
+A MySQL project analysing order-line data from London Indian takeaway restaurants: 60 queries covering order behaviour, product demand, pricing, revenue concentration and data quality. It uses CTEs, window functions (RANK, DENSE_RANK, ROW_NUMBER, LAG), subqueries, CASE segmentation and Pareto analysis.
 
-## 📊 Overview
+## Business questions
 
-This project analyses **119,183 order-line records** representing **19,658 unique orders** and **337 distinct products** from a London takeaway food-order dataset (two Indian takeaway restaurants), using **MySQL 8+**. The analysis combines an order-line transaction table with a product-price reference table, moving through data validation, order/basket behaviour, product demand and revenue, time-based patterns, and advanced commercial analysis (ranking, contribution, price bands, Pareto).
+1. Which products drive revenue, and which only drive volume?
+2. How do order size and price points affect revenue?
+3. How concentrated is revenue across the menu?
+4. Can the price list and product names be trusted as reference data?
 
-A key modelling point: the `orders` table is at **order-line level** — one order can span multiple rows, so row count ≠ order count. `COUNT(DISTINCT order_id)` is used throughout for accurate order counts.
+## Key findings
 
-## 🗂️ Domain & Business Context
+- **Large orders earn the most per order:** orders with 8+ products are 26% of orders but 38% of revenue (£264.7K of £687.1K). Their average value is £52.44, against £18.41 for small orders (1-3 products).
+- **Expensive dishes drive revenue:** items priced £8+ bring 47% of revenue from 23% of units. Items under £1 are 21% of units but only 3% of revenue.
+- **Volume and value are different products:** Plain Papadum sells the most units (18,056, 12.1% of units), while Chicken Tikka Masala earns the most revenue (£35.5K, 5.2%). Pilau Rice and Naan are strong on both.
+- **Revenue is spread across the menu:** no product exceeds 5.2% of revenue, and the top 10 products together bring 30.7%.
+- **Bundle candidates:** Plain Papadum (avg 2.81 units per line), Pilau Rice and Naan are most often bought in multiples.
+- **Reference data is incomplete:** 24 products sell at a different price from the price list, and 35 sold products are missing from it, so the price list is used as a check, not a master table.
 
-| Element | Definition |
-|---|---|
-| Domain | Food Delivery / Takeaway |
-| Geography | London, United Kingdom |
-| Source | Kaggle |
-| Primary fact table | `orders` |
-| Reference table | `product_price` |
-| Analytical view | `order_analysis` |
-| Currency | £ / UK takeaway pricing |
-| SQL engine | MySQL 8+ |
+## Dataset
 
-**Stakeholders:** Restaurant owner, Operations manager, Sales/commercial manager, Menu/product manager, Marketing manager, Data analyst.
+- Real takeaway order records from two Indian takeaway restaurants in London (Kaggle). This description comes from the project material and has not been independently verified.
+- `orders` (order lines): `order_id`, `order_date`, `item_name`, `quantity`, `product_price`, `total_products`
+- `product_price` (price list): `item_name`, `product_price`
+- Analysed: 119,183 order lines, 19,658 orders, prices from £0.50 to £17.95
+- Revenue is derived as `quantity * product_price` (line_revenue).
 
-## 🔍 Analytical Structure
+**Data notes**
 
-The SQL project is organised into 3 tiers of increasing complexity:
-- **20 basic validation questions** — row counts, distinct values, min/max/avg checks
-- **20 bivariate analyses** — product × time, product × price, revenue × quantity
-- **20 multivariate/advanced analyses** — ranking, contribution %, price bands, Pareto concentration
+- The orders table is at order-line level, so orders are counted with `COUNT(DISTINCT order_id)`, never `COUNT(*)`.
+- Dates must be loaded with `STR_TO_DATE`. MySQL's default parsing swaps day and month and turns about 61% of dates into NULL; the SQL file includes load checks for this.
+- Product names have spelling variants (for example "Saag - king-prawn" vs "Saag - King Prawn", "Kurma" vs "Korma"). A name map merges them before analysis.
+- The source description mentions about 33K orders; this analysis covers the 19,658 loaded.
 
-**SQL concepts covered:** `SELECT`, aggregation, `GROUP BY`, `HAVING`, `CASE`, `JOIN`s, subqueries, CTEs, and window functions (`RANK`, `DENSE_RANK`, `ROW_NUMBER`, `LAG`, `LEAD`).
+## SQL structure
 
-## 🧮 Revenue Logic
+| Section | Queries | Focus |
+|---|---|---|
+| Basic validation | Q01-Q20 | Row and order counts, price and quantity ranges, date range, basket size |
+| Bivariate analysis | Q21-Q40 | Product, price, day and hour breakdowns |
+| Advanced analysis | Q41-Q60 | Rankings, running totals, LAG growth, price bands, order segmentation, Pareto |
 
-Revenue isn't a supplied column — it's derived at order-line level:
-```sql
-quantity * product_price AS line_revenue
-```
-This is then aggregated to product, date, hour, or order level depending on the business question.
+Also included: load checks, a product-name cleaning step, and the `order_analysis` view that adds line revenue and date parts.
 
-## ✅ Data Quality Assessment
-
-| Check | Result |
-|---|---|
-| Order-line rows | 119,183 |
-| Unique orders | 19,658 |
-| Unique products | 337 |
-| Null order_date | 72,574 |
-| Negative quantity rows | 0 |
-| Non-positive transaction prices | 0 |
-| Products missing from price lookup | 765 (35 distinct items) |
-| Distinct price mismatches (transaction vs reference) | 24 |
-
-## 🔑 Core Dataset KPIs
-
-| KPI | Value |
-|---|---|
-| Total quantity sold | 148,844 |
-| Total revenue (derived) | £687,098.85 |
-| Average order value | £34.95 |
-| Average products per order | 6.07 |
-| Product price range | £0.50 – £17.95 (avg £8.10) |
-| Date range | 2016-01-06 to 2019-12-07 |
-
-## 💡 Key Business Insights
-
-- **Chicken Tikka Masala** is the top revenue product (~£35,531.50); **Plain Papadum** is the top volume product (18,056 units).
-- **18:00 (6 PM)** is both the busiest hour by order count and the highest-revenue hour (~£80,430.70).
-- The **top 10 products** contribute ~30.66% of total revenue — a Pareto-style concentration measure.
-- The **£8+ price band** drives the most revenue (~£322,771.45), while **Medium orders (4–7 items)** generate the most revenue of the three basket-size segments.
-- Quantity rank and revenue rank often diverge — high-volume products aren't always the highest revenue earners, and vice versa.
-- Price validation surfaced 24 transaction/reference price mismatches, flagging `product_price` as unreliable for use as a standalone master price table without cleansing.
-
-## 🛠️ Tools Used
-
-- **MySQL 8+** — CTEs, window functions, aggregation, joins
-- **Kaggle** — original dataset source
-
-## 📁 Repository Contents
+## Repository contents
 
 | File | Description |
-|------|--------------|
-| `*.sql` | Full SQL script — 60 queries across validation, bivariate, and advanced analysis |
-| `London_Takeaway_Report.pdf` | Full project report with query outputs and business insights |
-| `orders.csv` / `product_price.csv` | Source data tables (if included) |
-| `README.md` | Project documentation (this file) |
-
-## 🚀 How to Use
-
-1. Clone or download this repository.
-2. Set up a MySQL 8+ instance and load the `orders` and `product_price` tables.
-3. Run the SQL script section by section (validation → bivariate → advanced).
-4. Refer to the accompanying PDF report for query-by-query outputs and business interpretation.
-
-## 📌 Recommended Portfolio Dashboard
-
-| Section | Suggested KPIs / Visuals |
 |---|---|
-| Executive Overview | Total Revenue, Total Orders, Products Sold, Average Order Value |
-| Product Performance | Top 10 by Revenue, Top 10 by Quantity, Revenue Contribution |
-| Order Behaviour | Small/Medium/Large Orders, Avg Products per Order, High-Value Orders |
-| Time Analysis | Orders by Hour, Revenue by Hour, Day-Hour Heatmap |
-| Pricing | Revenue by Price Band, Price vs Revenue, Price Validation |
-| Concentration | Pareto Curve / Cumulative Revenue Contribution |
+| `london_takeaway_analysis.sql` | Table setup, load checks, name cleaning and all 60 queries |
+| `london_takeaway_project_report.docx` | Query-by-query outputs and written insights |
+| `README.md` | Project overview |
 
-## 📄 License
+## How to run
 
-This project is open for educational and portfolio use. Data sourced from Kaggle; source/provenance statements are reproduced from the supplied project material rather than independently verified.
+1. Download the dataset and create the two tables using the SQL file.
+2. Load `orders.csv` with the `LOAD DATA` statement in the file. Set the `STR_TO_DATE` format to match the CSV, then run the load checks (NULL dates must be 0).
+3. Run the name-cleaning step and the views, then run the queries one by one.
+
+## Author
+
+**Nikita Naik** · [LinkedIn](https://www.linkedin.com/in/nikita-naik-bab62a1b9/) · [GitHub](https://github.com/Nikita-p-naik)
