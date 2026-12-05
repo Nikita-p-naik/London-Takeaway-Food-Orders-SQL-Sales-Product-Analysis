@@ -16,21 +16,22 @@ A MySQL project analysing order-line data from London Indian takeaway restaurant
 - **Volume and value are different products:** Plain Papadum sells the most units (18,056, 12.1% of units), while Chicken Tikka Masala earns the most revenue (£35.5K, 5.2%). Pilau Rice and Naan are strong on both.
 - **Revenue is spread across the menu:** no product exceeds 5.2% of revenue, and the top 10 products together bring 30.7%.
 - **Bundle candidates:** Plain Papadum (avg 2.81 units per line), Pilau Rice and Naan are most often bought in multiples.
-- **Reference data is incomplete:** 24 products sell at a different price from the price list, and 35 sold products are missing from it, so the price list is used as a check, not a master table.
+- **Demand is an evening peak:** 17:00 to 20:59 brings 84% of orders, and Saturday 18:00 is the busiest slot (1,958 orders, 10.6% of revenue). The busiest day was 14 February 2018 (77 orders).
+- **Reference data needs care:** after merging spelling variants every sold product is in the price list, but 22 product and price combinations differ from it (mostly plain dish names such as Curry and Madras sold above the listed price), so the price list is used as a check, not a master table.
 
 ## Dataset
 
 - Real takeaway order records from two Indian takeaway restaurants in London (Kaggle). This description comes from the project material and has not been independently verified.
 - `orders` (order lines): `order_id`, `order_date`, `item_name`, `quantity`, `product_price`, `total_products`
 - `product_price` (price list): `item_name`, `product_price`
-- Analysed: 119,183 order lines, 19,658 orders, prices from £0.50 to £17.95
+- Analysed: 119,183 order lines, 19,658 orders and 277 products (302 raw names), 16 Dec 2015 to 3 Aug 2019, prices from £0.50 to £17.95
 - Revenue is derived as `quantity * product_price` (line_revenue).
 
 **Data notes**
 
 - The orders table is at order-line level, so orders are counted with `COUNT(DISTINCT order_id)`, never `COUNT(*)`.
 - Dates must be loaded with `STR_TO_DATE`. MySQL's default parsing swaps day and month and turns about 61% of dates into NULL; the SQL file includes load checks for this.
-- Product names have spelling variants (for example "Saag - king-prawn" vs "Saag - King Prawn", "Kurma" vs "Korma"). A name map merges them before analysis.
+- Product names have spelling variants (for example "Saag - king-prawn" vs "Saag - King Prawn", "Kurma" vs "Korma"). A name map merges 25 groups of variants before analysis.
 - The source description mentions about 33K orders; this analysis covers the 19,658 loaded.
 
 ## SQL structure
