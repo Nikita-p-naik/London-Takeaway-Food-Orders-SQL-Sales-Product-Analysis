@@ -1,6 +1,7 @@
 # London Takeaway Orders: SQL Sales & Product Analysis
 
 A MySQL project analysing order-line data from London Indian takeaway restaurants: 60 queries covering order behaviour, product demand, pricing, revenue concentration and data quality. It uses CTEs, window functions (RANK, DENSE_RANK, ROW_NUMBER, LAG), subqueries, CASE segmentation and Pareto analysis.
+<img width="960" height="540" alt="proj_7" src="https://github.com/user-attachments/assets/b014ad15-dfbe-4e84-853b-ba822ead2aee" />
 
 ## Business questions
 
